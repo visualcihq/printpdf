@@ -21,3 +21,4 @@ Cargo.lock
 /tests/e2e/package-lock.json
 /.cargo/
 .cargo/*
+/visualci-out/

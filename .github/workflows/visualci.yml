@@ -1,0 +1,48 @@
+name: VisualCI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  pdfs:
+    name: Send the example PDFs to VisualCI
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+
+      # The same examples as the "Generate PDF artifacts" job in ci.yaml.
+      - name: Run the examples
+        run: |
+          for ex in advanced bookmarks customfont graphics layers multipage text otf-font; do
+            cargo run --example "$ex" || true
+          done
+          cargo run --example image --features "images,png" || true
+          cargo run --example svg --features svg || true
+          for ex in html css_shapes html_full html_full_debug shape pagination_test \
+                    baseline_alignment table_debug debug_pagination debug_displaylist \
+                    pagination_boundary_test margin_collapse margin_collapse_inline \
+                    margin_collapse_border_test margin_collapse_comprehensive; do
+            cargo run --example "$ex" || true
+          done
+          mkdir -p visualci-out
+          find . -maxdepth 1 -name '*.pdf' -exec cp {} visualci-out/ \;
+          ls -la visualci-out/
+
+      - uses: DocSpring/visualci/clients/github-action@v0.2.35
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci-out
